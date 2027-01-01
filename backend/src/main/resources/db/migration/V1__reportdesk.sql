@@ -1,0 +1,30 @@
+CREATE TABLE account (
+ id INT PRIMARY KEY AUTO_INCREMENT, login VARCHAR(32) UNIQUE NOT NULL, label VARCHAR(48) NOT NULL,
+ passhash VARCHAR(100), kind VARCHAR(16) NOT NULL, enabled BOOLEAN DEFAULT TRUE,
+ revision INT DEFAULT 1, created DATETIME NOT NULL, otp VARCHAR(100), until_at DATETIME, attempts INT DEFAULT 0
+);
+CREATE TABLE sample (
+ id INT PRIMARY KEY AUTO_INCREMENT, owner INT NOT NULL, code VARCHAR(40) UNIQUE NOT NULL,
+ title VARCHAR(100) NOT NULL, taken DATETIME NOT NULL, person VARCHAR(32) NOT NULL,
+ age INT, identity_no VARCHAR(32), created DATETIME NOT NULL,
+ FOREIGN KEY (owner) REFERENCES account(id)
+);
+CREATE TABLE report (
+ id INT PRIMARY KEY AUTO_INCREMENT, owner INT NOT NULL, sample INT, title VARCHAR(100) NOT NULL,
+ filename VARCHAR(160) NOT NULL, ext VARCHAR(8) NOT NULL, bytes_count INT NOT NULL, digest CHAR(64) NOT NULL,
+ payload MEDIUMBLOB, actor INT NOT NULL, created DATETIME NOT NULL, expires DATETIME NOT NULL,
+ single_use BOOLEAN NOT NULL, opened DATETIME, last_seen DATETIME, hits INT DEFAULT 0, downloads INT DEFAULT 0,
+ removed DATETIME, reason VARCHAR(20), revision INT DEFAULT 1,
+ FOREIGN KEY (owner) REFERENCES account(id), FOREIGN KEY (sample) REFERENCES sample(id),
+ FOREIGN KEY (actor) REFERENCES account(id), INDEX(removed,expires),INDEX(owner,id),
+ active_digest CHAR(64) AS (IF(removed IS NULL,digest,NULL)) STORED,
+ UNIQUE(owner,active_digest)
+);
+CREATE TABLE notice (
+ id INT PRIMARY KEY AUTO_INCREMENT, owner INT NOT NULL, title VARCHAR(160) NOT NULL,
+ target INT NOT NULL, created DATETIME NOT NULL, opened DATETIME, INDEX(owner,id)
+);
+CREATE TABLE audit (
+ id INT PRIMARY KEY AUTO_INCREMENT, actor VARCHAR(40) NOT NULL, action_name VARCHAR(40) NOT NULL,
+ target INT NOT NULL, result VARCHAR(20) NOT NULL, created DATETIME NOT NULL, bytes_count INT DEFAULT 0, INDEX(target,created)
+);
